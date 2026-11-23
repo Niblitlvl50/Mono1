@@ -9,6 +9,13 @@ namespace mono
     // The base layer plus four painted ones, one for each channel of the splat map.
     constexpr int GROUND_PAINT_LAYERS = 5;
 
+    enum class GroundPaintBlendMode : int
+    {
+        CRISP,
+        SMOOTH,
+        DITHER,
+    };
+
     struct GroundPaintDrawParams
     {
         // RGBA weights of layer 1 to 4 over splat_rect, what's left over is the base layer.
@@ -24,7 +31,7 @@ namespace mono
         // How ragged the edges between layers are, zero makes them follow the splat map exactly.
         float edge_roughness = 0.3f;
 
-        // Blends the layers by their weights instead of showing the strongest one.
-        bool blend_layers = false;
+        // How the layers meet, crisp edges, smooth blends or dithered.
+        GroundPaintBlendMode blend_mode = GroundPaintBlendMode::CRISP;
     };
 }

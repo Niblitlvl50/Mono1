@@ -55,7 +55,7 @@ namespace
         // Base layer scale, edge roughness, pixels per meter and noise size in meters.
         uniform vec4 params;
 
-        // Blend the layers by weight instead of picking one in x, if the base layer has a texture in y.
+        // The blend mode in x, 0 crisp, 1 smooth and 2 dithered. If the base layer has a texture in y.
         uniform vec4 options;
 
         // If layer 1 to 4 have a texture, a layer without one is see through.
@@ -119,11 +119,12 @@ namespace
             enabled[3] = layer_enabled.z;
             enabled[4] = layer_enabled.w;
 
-            if(options.x > 0.5)
+            // Crisp, smooth or dithered.
+            int blend_mode = int(options.x + 0.5);
+            if(blend_mode != 0)
             {
                 // The noise roughens up the blend too, but only where a layer is partly painted, so
-                // it doesn't add any of a layer where there is none. The layers with a texture give
-                // the color and the ones without make it see through.
+                // it doesn't add any of a layer where there is none.
                 float raw_weights[5];
                 raw_weights[0] = base_weight;
                 raw_weights[1] = weights.r;
@@ -151,19 +152,47 @@ namespace
                     visible_weight = enabled[0];
                 }
 
-                if(visible_weight <= 0.0)
-                    discard;
+                if(blend_mode == 1)
+                {
+                    // The layers with a texture give the color and the ones without make it see through.
+                    if(visible_weight <= 0.0)
+                        discard;
 
-                vec4 color =
-                    sample_layer(layer0_sampler, pixel_position, params.x) * blend_weights[0] * enabled[0] +
-                    sample_layer(layer1_sampler, pixel_position, layer_scales.x) * blend_weights[1] * enabled[1] +
-                    sample_layer(layer2_sampler, pixel_position, layer_scales.y) * blend_weights[2] * enabled[2] +
-                    sample_layer(layer3_sampler, pixel_position, layer_scales.z) * blend_weights[3] * enabled[3] +
-                    sample_layer(layer4_sampler, pixel_position, layer_scales.w) * blend_weights[4] * enabled[4];
+                    vec4 color =
+                        sample_layer(layer0_sampler, pixel_position, params.x) * blend_weights[0] * enabled[0] +
+                        sample_layer(layer1_sampler, pixel_position, layer_scales.x) * blend_weights[1] * enabled[1] +
+                        sample_layer(layer2_sampler, pixel_position, layer_scales.y) * blend_weights[2] * enabled[2] +
+                        sample_layer(layer3_sampler, pixel_position, layer_scales.z) * blend_weights[3] * enabled[3] +
+                        sample_layer(layer4_sampler, pixel_position, layer_scales.w) * blend_weights[4] * enabled[4];
 
-                frag_color = color / visible_weight;
-                frag_color.a *= visible_weight / total_weight;
-                return;
+                    frag_color = color / visible_weight;
+                    frag_color.a *= visible_weight / total_weight;
+                    return;
+                }
+
+                // Dithered, a 4x4 ordered pattern per game pixel picks one layer, each layer gets a share
+                // of the pixels that follows its weight.
+                const float bayer[16] = float[16](
+                    0.0, 8.0, 2.0, 10.0,
+                    12.0, 4.0, 14.0, 6.0,
+                    3.0, 11.0, 1.0, 9.0,
+                    15.0, 7.0, 13.0, 5.0);
+                ivec2 bayer_position = ivec2(mod(pixel_position, 4.0));
+                float threshold = (bayer[bayer_position.y * 4 + bayer_position.x] + 0.5) / 16.0 * total_weight;
+
+                int picked = 4;
+                float accumulated_weight = 0.0;
+                for(int index = 0; index < 5; ++index)
+                {
+                    accumulated_weight += blend_weights[index];
+                    if(threshold < accumulated_weight)
+                    {
+                        picked = index;
+                        break;
+                    }
+                }
+
+                scores[picked] = 1000.0;
             }
 
             int best = 0;
@@ -316,7 +345,7 @@ void GroundPaintPipeline::SetParams(const GroundPaintDrawParams& params, float p
         params.splat_rect.bottom_left.x, params.splat_rect.bottom_left.y, rect_size.x, rect_size.y,
         params.layer_scales[1], params.layer_scales[2], params.layer_scales[3], params.layer_scales[4],
         params.layer_scales[0], params.edge_roughness, pixels_per_meter, noise_size_meters,
-        params.blend_layers ? 1.0f : 0.0f, params.layer_textures[0] ? 1.0f : 0.0f, 0.0f, 0.0f,
+        float(params.blend_mode), params.layer_textures[0] ? 1.0f : 0.0f, 0.0f, 0.0f,
         params.layer_textures[1] ? 1.0f : 0.0f,
         params.layer_textures[2] ? 1.0f : 0.0f,
         params.layer_textures[3] ? 1.0f : 0.0f,
