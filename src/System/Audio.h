@@ -41,6 +41,9 @@ namespace audio
 
     void SetListenerPosition(float x, float y);
 
+    // Volume of all sounds, 0 is silent and 1 is normal.
+    void SetMasterVolume(float volume);
+
     audio::ISoundPtr CreateSound(const char* file_name, SoundPlayback playback, SoundSpatiality spatiality);
     audio::ISoundPtr CreateNullSound();
 

@@ -35,6 +35,7 @@ namespace
 
         virtual ~ISoundEngine() = default;
         virtual void SetListenerPosition(float x, float y) = 0;
+        virtual void SetMasterVolume(float volume) = 0;
         virtual audio::ISoundPtr CreateSound(const char* file_name, audio::SoundPlayback playback, audio::SoundSpatiality spatiality) = 0;
     };
 
@@ -109,6 +110,11 @@ namespace
             ma_engine_listener_set_position(&m_ma_engine, 0, x, y, 0.0f);
         }
 
+        void SetMasterVolume(float volume) override
+        {
+            ma_engine_set_volume(&m_ma_engine, volume);
+        }
+
         audio::ISoundPtr CreateSound(const char* file_name, audio::SoundPlayback playback, audio::SoundSpatiality spatiality) override
         {
             ma_sound* sound = new ma_sound;
@@ -152,6 +158,12 @@ void audio::SetListenerPosition(float x, float y)
 {
     if(g_sound_engine)
         g_sound_engine->SetListenerPosition(x, y);
+}
+
+void audio::SetMasterVolume(float volume)
+{
+    if(g_sound_engine)
+        g_sound_engine->SetMasterVolume(volume);
 }
 
 audio::ISoundPtr audio::CreateSound(const char* file_name, audio::SoundPlayback playback, audio::SoundSpatiality spatiality)
