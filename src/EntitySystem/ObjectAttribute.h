@@ -44,7 +44,8 @@ namespace mono
         math::Interval,
         math::ValueSpread,
         mono::Color::Gradient<4>,
-        mono::Event>;
+        mono::Event,
+        std::vector<uint32_t>>;
 
     struct Attribute
     {
@@ -69,7 +70,8 @@ namespace mono
         INTERVAL,
         VALUE_SPREAD,
         GRADIENT_4,
-        EVENT
+        EVENT,
+        UINT_LIST,
     };
 
     static_assert(std::is_same_v<bool,                      std::variant_alternative_t<VariantTypeIndex::BOOL, Variant>>);
@@ -84,4 +86,5 @@ namespace mono
     static_assert(std::is_same_v<math::ValueSpread,         std::variant_alternative_t<VariantTypeIndex::VALUE_SPREAD, Variant>>);
     static_assert(std::is_same_v<mono::Color::Gradient<4>,  std::variant_alternative_t<VariantTypeIndex::GRADIENT_4, Variant>>);
     static_assert(std::is_same_v<mono::Event,               std::variant_alternative_t<VariantTypeIndex::EVENT, Variant>>);
+    static_assert(std::is_same_v<std::vector<uint32_t>,     std::variant_alternative_t<VariantTypeIndex::UINT_LIST, Variant>>);
 }

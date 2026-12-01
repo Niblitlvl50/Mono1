@@ -81,6 +81,9 @@ namespace mono
         case VariantTypeIndex::EVENT:
             attribute.value = json["variant_value"].get<mono::Event>();
             break;
+        case VariantTypeIndex::UINT_LIST:
+            attribute.value = json["variant_value"].get<std::vector<uint32_t>>();
+            break;
         }
     }
 }
