@@ -111,6 +111,7 @@ namespace mono
             const ITexture* texture,
             const mono::Color::RGBA& shade,
             float edge_fade,
+            float flow_repeats_per_s,
             uint32_t offset,
             uint32_t count) override;
 

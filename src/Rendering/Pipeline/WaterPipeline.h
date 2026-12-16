@@ -31,6 +31,7 @@ namespace mono
         static void SetTime(float total_time_s);
         static void SetTransforms(const math::Matrix& projection, const math::Matrix& view, const math::Matrix& model);
         static void SetShade(const mono::Color::RGBA& color);
-        static void SetEdgeFade(float edge_fade);
+        // Flow is in texture repeats per second along the river.
+        static void SetRiverParams(float edge_fade, float flow_repeats_per_s);
     };
 }

@@ -17,6 +17,10 @@ namespace mono
         std::string texture_name;
         float edge_fade;
         bool stretch_to_width;
+
+        // Meters per second the texture flows along the path, from its first point to its last.
+        // Negative flows the other way.
+        float flow_speed = 0.0f;
     };
 
     class RiverSystem : public mono::IGameSystem

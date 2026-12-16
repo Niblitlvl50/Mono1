@@ -512,6 +512,7 @@ void RendererSokol::DrawRiver(
     const ITexture* texture,
     const mono::Color::RGBA& shade,
     float edge_fade,
+    float flow_repeats_per_s,
     uint32_t offset,
     uint32_t count)
 {
@@ -519,7 +520,7 @@ void RendererSokol::DrawRiver(
     WaterPipeline::SetTime(float(m_timestamp) / 1000.0f);
     WaterPipeline::SetTransforms(m_projection_stack.top(), m_view_stack.top(), m_model_stack.top());
     WaterPipeline::SetShade(shade);
-    WaterPipeline::SetEdgeFade(edge_fade);
+    WaterPipeline::SetRiverParams(edge_fade, flow_repeats_per_s);
 
     sg_draw(offset, count, 1);
 }

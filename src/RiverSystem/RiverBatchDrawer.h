@@ -32,6 +32,9 @@ namespace mono
             float width;
             std::string texture_name;
             bool stretch_to_width;
+
+            // Meters along the path one repeat of the texture covers.
+            float texture_scale;
             mono::ITexturePtr texture;
             mono::PathDrawBuffer buffers;
         };

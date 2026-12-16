@@ -95,6 +95,7 @@ namespace
         uniform float total_time;
         uniform vec4 color_shade;
         uniform float edge_fade;
+        uniform float flow_speed;
 
         in vec4 v_annotation;
         out vec4 frag_color;
@@ -102,6 +103,11 @@ namespace
         void main()
         {
             vec2 uv = v_annotation.yx;
+
+            // The texture repeats, so only the fraction of the flow matters, which keeps the precision as
+            // the time grows. The wobble is in the flowing water, so it's added after.
+            uv.y -= fract(total_time * flow_speed);
+
             uv.x += sin(uv.y * 10.0 + total_time * 1.2) * 0.015;
             uv.y += sin(uv.x * 10.0 + total_time * 0.9) * 0.015;
 
@@ -126,7 +132,7 @@ namespace
     constexpr int ATTR_UV          = 1;
     constexpr int ATTR_ANNOTATION  = 1;
 
-    constexpr int U_EDGE_FADE_BLOCK = 2;
+    constexpr int U_RIVER_PARAMS_BLOCK = 2;
 }
 
 using namespace mono;
@@ -269,9 +275,11 @@ mono::IPipelinePtr WaterPipeline::MakeAnnotationPipeline()
     shader_desc.fs.uniform_blocks[U_COLOR_BLOCK].uniforms[0].name = "color_shade";
     shader_desc.fs.uniform_blocks[U_COLOR_BLOCK].uniforms[0].type = SG_UNIFORMTYPE_FLOAT4;
 
-    shader_desc.fs.uniform_blocks[U_EDGE_FADE_BLOCK].size = sizeof(float);
-    shader_desc.fs.uniform_blocks[U_EDGE_FADE_BLOCK].uniforms[0].name = "edge_fade";
-    shader_desc.fs.uniform_blocks[U_EDGE_FADE_BLOCK].uniforms[0].type = SG_UNIFORMTYPE_FLOAT;
+    shader_desc.fs.uniform_blocks[U_RIVER_PARAMS_BLOCK].size = sizeof(float) * 2;
+    shader_desc.fs.uniform_blocks[U_RIVER_PARAMS_BLOCK].uniforms[0].name = "edge_fade";
+    shader_desc.fs.uniform_blocks[U_RIVER_PARAMS_BLOCK].uniforms[0].type = SG_UNIFORMTYPE_FLOAT;
+    shader_desc.fs.uniform_blocks[U_RIVER_PARAMS_BLOCK].uniforms[1].name = "flow_speed";
+    shader_desc.fs.uniform_blocks[U_RIVER_PARAMS_BLOCK].uniforms[1].type = SG_UNIFORMTYPE_FLOAT;
 
     sg_shader shader_handle = sg_make_shader(&shader_desc);
 
@@ -321,7 +329,8 @@ void WaterPipeline::ApplyAnnotation(
     sg_apply_bindings(&bindings);
 }
 
-void WaterPipeline::SetEdgeFade(float edge_fade)
+void WaterPipeline::SetRiverParams(float edge_fade, float flow_repeats_per_s)
 {
-    sg_apply_uniforms(SG_SHADERSTAGE_FS, U_EDGE_FADE_BLOCK, { &edge_fade, sizeof(float) });
+    const float params[] = { edge_fade, flow_repeats_per_s };
+    sg_apply_uniforms(SG_SHADERSTAGE_FS, U_RIVER_PARAMS_BLOCK, { params, sizeof(params) });
 }
